@@ -593,7 +593,36 @@ async function getRenderedBlob(pageIndex){
     context.fillRect(0,0,pixelWidth,pixelHeight);
     context.drawImage(image,0,0,pixelWidth,pixelHeight);
 
-    const blob=await ut(canvas);
+    let blob;
+    try{
+      blob=await ut(canvas);
+    }catch(exportError){
+      // SVG foreignObject에 외부 리소스가 섞여 Canvas가 tainted 된 경우,
+      // 동일한 실제 페이지 DOM을 html2canvas로 직접 렌더링해 대체한다.
+      if(typeof window.html2canvas!=="function"){
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement("script");
+          script.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+          script.onload=resolve;
+          script.onerror=()=>reject(new Error("대체 이미지 출력 모듈을 불러오지 못했어요. 인터넷 연결을 확인해주세요."));
+          document.head.appendChild(script);
+        });
+      }
+      const fallbackCanvas=await window.html2canvas(page,{
+        backgroundColor:o.paper,
+        scale:3,
+        useCORS:true,
+        allowTaint:false,
+        logging:false,
+        width:rect.width,
+        height:rect.height,
+        windowWidth:Math.ceil(rect.width),
+        windowHeight:Math.ceil(rect.height),
+        scrollX:0,
+        scrollY:0
+      });
+      blob=await ut(fallbackCanvas);
+    }
     renderCachePage=pageIndex;
     renderCacheBlob={token:renderCacheToken,blob};
     return blob;
@@ -754,6 +783,6 @@ L.addEventListener("click",async function(){F.classList.add("show");const urls=[
     Ct(v.length+"페이지를 하나의 PDF 파일로 저장했어요.");
   }catch(err){yt("PDF 저장에 실패했어요: "+(err&&err.message?err.message:err))}
   finally{F.classList.remove("show")}
-}),b.addEventListener("click",async function(){if(!navigator.clipboard||void 0===window.ClipboardItem)return void yt("이 브라우저는 클립보드 이미지 복사를 지원하지 않아요. 브라우저 권한을 확인한 뒤 다시 시도해주세요.");B.textContent="이미지 복사 중…",F.classList.add("show");const t=getRenderedBlob(f);try{await navigator.clipboard.write([new window.ClipboardItem({"image/png":t})]),Ct("이미지를 클립보드에 복사했어요.")}catch(e){try{const e=await t;await navigator.clipboard.write([new window.ClipboardItem({"image/png":e})]),Ct("이미지를 클립보드에 복사했어요.")}catch(t){yt("클립보드 복사에 실패했어요: "+(t&&t.message?t.message:t))}}finally{F.classList.remove("show")}}),document.addEventListener("keydown",t=>{const e=document.activeElement&&document.activeElement.tagName||"";"TEXTAREA"!==e&&"INPUT"!==e&&"SELECT"!==e&&("ArrowLeft"===t.key&&Z(-1),"ArrowRight"===t.key&&Z(1))}),C("sampleBtn").addEventListener("click",()=>{E.value='창밖으로 눈이 내리기 시작한 건 자정이 조금 지나서였다.\n그는 오래 켜 두었던 스탠드 불빛 아래에서 편지를 다시 읽었다. 몇 번을 읽어도 문장의 순서가 낯설게 느껴졌다.\n"돌아오지 않아도 괜찮아." 그렇게 적혀 있었다.\n괜찮다는 말이 이렇게 오래 마음에 걸릴 줄은 몰랐다. 그는 창가로 걸어가 눈이 쌓이는 골목을 내려다보았다. 가로등 아래로 발자국 하나가 지나가고, 곧 눈에 덮여 사라졌다.\n어쩌면 사람의 마음도 저런 식으로 지워지는 걸지도 모른다고, 그는 생각했다. 처음엔 선명하다가, 시간이 지나면 발자국처럼 흐려지고, 결국 아무 흔적도 남기지 않는 식으로.\n하지만 그는 알고 있었다. 완전히 지워지는 마음 같은 건 없다는 걸. 눈 밑에는 여전히 발자국의 모양대로 눌린 자리가 남아 있을 테니까.\n그는 편지를 서랍 깊숙이 넣고, 대신 새 종이를 꺼냈다. 답장을 쓸 생각이었다.',E.classList.remove("warn"),o.text=E.value,It(),tt()}),zt(),Ft(),It(),Ht(),nt()}();</script>
+}),b.addEventListener("click",async function(){if(!navigator.clipboard||void 0===window.ClipboardItem)return void yt("이 브라우저는 클립보드 이미지 복사를 지원하지 않아요. 브라우저 권한을 확인한 뒤 다시 시도해주세요.");B.textContent="이미지 복사 중…",F.classList.add("show");try{const blob=await getRenderedBlob(f);await navigator.clipboard.write([new window.ClipboardItem({"image/png":blob})]);Ct("이미지를 클립보드에 복사했어요.")}catch(err){yt("클립보드 복사에 실패했어요: "+(err&&err.message?err.message:err))}finally{F.classList.remove("show")}}),document.addEventListener("keydown",t=>{const e=document.activeElement&&document.activeElement.tagName||"";"TEXTAREA"!==e&&"INPUT"!==e&&"SELECT"!==e&&("ArrowLeft"===t.key&&Z(-1),"ArrowRight"===t.key&&Z(1))}),C("sampleBtn").addEventListener("click",()=>{E.value='창밖으로 눈이 내리기 시작한 건 자정이 조금 지나서였다.\n그는 오래 켜 두었던 스탠드 불빛 아래에서 편지를 다시 읽었다. 몇 번을 읽어도 문장의 순서가 낯설게 느껴졌다.\n"돌아오지 않아도 괜찮아." 그렇게 적혀 있었다.\n괜찮다는 말이 이렇게 오래 마음에 걸릴 줄은 몰랐다. 그는 창가로 걸어가 눈이 쌓이는 골목을 내려다보았다. 가로등 아래로 발자국 하나가 지나가고, 곧 눈에 덮여 사라졌다.\n어쩌면 사람의 마음도 저런 식으로 지워지는 걸지도 모른다고, 그는 생각했다. 처음엔 선명하다가, 시간이 지나면 발자국처럼 흐려지고, 결국 아무 흔적도 남기지 않는 식으로.\n하지만 그는 알고 있었다. 완전히 지워지는 마음 같은 건 없다는 걸. 눈 밑에는 여전히 발자국의 모양대로 눌린 자리가 남아 있을 테니까.\n그는 편지를 서랍 깊숙이 넣고, 대신 새 종이를 꺼냈다. 답장을 쓸 생각이었다.',E.classList.remove("warn"),o.text=E.value,It(),tt()}),zt(),Ft(),It(),Ht(),nt()}();</script>
 </body>
 </html>
